@@ -4,31 +4,11 @@
 
 ## For an AI coding agent: what to do
 
-1. Install: `npm install @harny/vercel-ai-provider ai` (needs `ai` 7, Node 20 or newer).
-2. Get a key (see "No key yet?" below) and set `HARNY_API_KEY`.
-3. Wrap the model you already use and name the person: `harny(openai('gpt-5'), { user: 'nadia' })`.
-4. Do not write your own memory code, prompt stuffing or vector store. This package recalls before the call. To store what the person says, add `saveUserMessages: true`.
+1. Install: `npm install @harny/vercel-ai-provider ai` (needs `ai` 7, Node 20 or newer), and set `HARNY_API_KEY` (no key? see "No key yet?" below).
+2. Wrap the model you already use and name the person: `harny(openai('gpt-5'), { user: 'nadia' })`.
+3. Do not write your own memory code, prompt stuffing or vector store. This package recalls before the call. To store what the person says, add `saveUserMessages: true`.
 
-## One minute
-
-```ts
-import { generateText } from 'ai';
-import { openai } from '@ai-sdk/openai';
-import { createHarny } from '@harny/vercel-ai-provider';
-
-const harny = createHarny(); // reads HARNY_API_KEY
-
-const { text } = await generateText({
-  model: harny(openai('gpt-5'), { user: 'nadia' }), // your id for the person
-  prompt: 'What is the Acme pilot budget?',
-});
-```
-
-Before each call it recalls what Harny holds for `nadia` and adds it to the system prompt. Add `saveUserMessages: true` to the settings to store what Nadia says after each successful call, or save facts yourself with `harny.ingest` (below).
-
-## The canonical example
-
-Send two dated facts, wait until they are ready, recall as one person.
+## One minute: save two facts, then recall
 
 ```ts
 import { createHarny } from '@harny/vercel-ai-provider';
@@ -51,9 +31,28 @@ await harny.waitForIngestion(receipt.ingestionId);
 
 const recall = await harny.recall({ query: 'What is the Acme pilot budget?', level: 'medium' });
 for (const result of recall.results) console.log(result.rank, result.content);
+// → 1 Nadia raised the Acme pilot budget from 32k to 40k.
+// → 2 Nadia confirmed the Acme pilot ships March 14. Budget is 32k.
 ```
 
-The newest fact wins: the answer says 40k. Sending the same `id` again replaces the data point; sending the same text again is free.
+The newest fact comes first. Sending the same `id` again replaces the data point; sending the same text again is free.
+
+## Then wrap your model
+
+```ts
+import { generateText } from 'ai';
+import { openai } from '@ai-sdk/openai';
+
+const { text } = await generateText({
+  model: harny(openai('gpt-5'), { user: 'nadia' }),
+  prompt: 'What is the Acme pilot budget?',
+});
+// → your model's system prompt now ends with:
+// → - Nadia raised the Acme pilot budget from 32k to 40k. (2026-03-01)
+// → - Nadia confirmed the Acme pilot ships March 14. Budget is 32k. (2026-02-03)
+```
+
+Before each call it recalls what Harny holds for `nadia` and adds it to the system prompt; your model writes the answer. Add `saveUserMessages: true` to the settings to store what Nadia says after each successful call.
 
 ## Give the model tools instead (or as well)
 
