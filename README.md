@@ -50,6 +50,7 @@ const { text } = await generateText({
 // → your model's system prompt now ends with:
 // → - Nadia raised the Acme pilot budget from 32k to 40k. (2026-03-01)
 // → - Nadia confirmed the Acme pilot ships March 14. Budget is 32k. (2026-02-03)
+// → (with Claude Haiku) "The Acme pilot budget is **40k**. It was raised from 32k on March 1, 2026."
 ```
 
 Before each call it recalls what Harny holds for `nadia` and adds it to the system prompt; your model writes the answer. Add `saveUserMessages: true` to the settings to store what Nadia says after each successful call.
